@@ -24,6 +24,7 @@ class Agent {
 
   String goal = '';
   String role = '';
+  String _style = '';
   String scene = '';
   String success = '';
   int difficulty = 2;
@@ -79,17 +80,48 @@ class Agent {
 
   static int _clamp(Object? value, int low, int high) => (num.tryParse('$value')?.round() ?? low).clamp(low, high);
 
-  Future<String> plan(String userGoal, String person) async {
+  int _previousDifficulty = 2;
+
+  bool get canRetry => history.length >= 3;
+
+  /// Removes the last exchange so the user can answer the hard moment again.
+  void retry() {
+    if (!canRetry) return;
+    history.removeRange(history.length - 2, history.length);
+    difficulty = _previousDifficulty;
+  }
+
+  Future<List<String>> pocketCard(String userGoal, String person, String fear) async {
+    final c = await _think('Write a tiny card to read just before a real conversation. Goal: $userGoal. Person: $person. '
+        'Fear: $fear. Weak points from practice: ${jsonEncode(memory)}\n'
+        'JSON: {"first_sentence": string, "key_reason": string, "if_they_say_no": string}');
+    return ['Start with: ${c['first_sentence']}', 'Your reason: ${c['key_reason']}', 'If they say no: ${c['if_they_say_no']}'];
+  }
+
+  Future<String> realityCheck(String userGoal, String fear, String outcome) async {
+    final r = await _think('The user practised and then had the real conversation. Goal: $userGoal. Earlier fear: $fear. '
+        'What really happened: ${jsonEncode(outcome)}\nBe honest and kind. Compare the fear with reality and give one next step.\n'
+        'JSON: {"fear_vs_reality": string, "lesson": string, "next_step": string}');
+    memory.add('${r['lesson']}');
+    if (memory.length > 10) memory.removeAt(0);
+    return 'Fear vs reality: ${r['fear_vs_reality']}\n\nLesson: ${r['lesson']}\n\nNext step: ${r['next_step']}';
+  }
+
+  Future<String> plan(String userGoal, String person, {String style = '', String fear = ''}) async {
     final p = await _think('Plan a practice conversation. User goal: $userGoal\n'
         '${person.isEmpty ? '' : 'You must play this person and use exactly this name as the role: ${jsonEncode(person)}\n'}'
+        '${style.isEmpty ? '' : 'Your personality in this round: $style.\n'}'
+        '${fear.isEmpty ? '' : 'The user is afraid of this, so include it realistically: ${jsonEncode(fear)}\n'}'
         'Weak points from earlier sessions: ${jsonEncode(memory)}\n'
         'Choose who you will play and a starting difficulty that trains those weak points.\n'
         'JSON: {"role": string, "scene": string, "difficulty": 1-5, "opening": string, "success": string}');
     goal = userGoal;
+    _style = style;
     role = '${p['role']}';
     scene = '${p['scene']}';
     success = '${p['success']}';
     difficulty = _clamp(p['difficulty'], 1, 5);
+    _previousDifficulty = difficulty;
     history
       ..clear()
       ..add({'who': 'them', 'text': '${p['opening']}'});
@@ -98,12 +130,13 @@ class Agent {
 
   Future<Turn> turn(String message) async {
     final next = [...history, {'who': 'user', 'text': message}];
-    final d = await _think('You play: $role. Scene: $scene. User goal: $goal. Success means: $success. '
+    final d = await _think('You play: $role. Personality: $_style. Scene: $scene. User goal: $goal. Success means: $success. '
         'Current difficulty: $difficulty/5.\nConversation: ${jsonEncode(next)}\n'
         "Observe the user's last reply, then decide ONE action: continue, push_back (they are doing well), "
         'ease_off (they are struggling), coach (give a tip), or end (goal reached or clearly over).\n'
         'JSON: {"observation": string, "score": 1-10, "action": string, "reply": string, "tip": string}');
     final step = d['action'] == 'push_back' ? 1 : (d['action'] == 'ease_off' ? -1 : 0);
+    _previousDifficulty = difficulty;
     difficulty = _clamp(difficulty + step, 1, 5);
     history
       ..clear()

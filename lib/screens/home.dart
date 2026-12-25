@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../store.dart';
+import 'mission.dart';
 import 'setup.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -26,14 +27,27 @@ class HomeScreen extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('BraveTalk', style: text.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          const Text('Rehearse difficult conversations safely, before they happen in real life.', style: TextStyle(color: Colors.white)),
+          const Text('Have a real conversation coming? Prepare for it in Urdu or English.', style: TextStyle(color: Colors.white)),
           const SizedBox(height: 16),
-          FilledButton.tonal(onPressed: () => goTo(1), child: const Text('Start practising')),
+          FilledButton.tonal(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewMissionScreen(store: store))),
+            child: const Text('Prepare my real conversation'),
+          ),
         ]),
       ),
       if (store.apiKey.isEmpty)
         Card(
           child: ListTile(leading: const Icon(Icons.key), title: const Text('Add your API key to begin'), trailing: const Icon(Icons.chevron_right), onTap: () => goTo(4)),
+        ),
+      for (final m in store.missions.reversed)
+        Card(
+          child: ListTile(
+            leading: CircleAvatar(child: Text('${m.readiness}')),
+            title: Text(m.goal),
+            subtitle: Text('${m.person} · ${m.when} · ${m.readiness}% ready'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MissionScreen(store: store, id: m.id))),
+          ),
         ),
       const SizedBox(height: 8),
       Row(children: [stat('Sessions', '${store.sessions.length}'), stat('Average', store.average.toStringAsFixed(1)), stat('Best', '${store.best}')]),

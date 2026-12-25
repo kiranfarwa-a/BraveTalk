@@ -9,6 +9,9 @@ A Flutter app where an agentic AI plays the other person, adapts after every rep
 ## Users
 University students and fresh graduates.
 
+## What makes it different
+A closed loop for one real, upcoming conversation: prepare, rehearse against Kind, Busy and Strict versions of the person, carry a pocket card, then report what really happened so the agent learns. Urdu and English, made for students.
+
 ## Modules
 1. Home dashboard
 2. Scenario library (4 categories)
@@ -18,6 +21,11 @@ University students and fresh graduates.
 6. Progress and coach memory
 7. Learn: tips and phrases (offline)
 8. Settings
+9. Real conversation plan: three rounds and readiness score
+10. Pocket card
+11. Reality check
+
+Also: hands-free call, retry an answer, filler word count.
 
 ## In scope
 Android app, English and Urdu, on-device history, Gemini API.

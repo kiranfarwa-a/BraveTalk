@@ -3,6 +3,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../agent.dart';
+import '../mission.dart';
 import '../store.dart';
 import 'report.dart';
 
@@ -10,7 +11,9 @@ void showError(BuildContext context, Object error) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $error')));
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key, required this.agent, required this.opening, required this.store});
+  const ChatScreen({super.key, required this.agent, required this.opening, required this.store, this.mission, this.round});
+  final Mission? mission;
+  final String? round;
   final Agent agent;
   final String opening;
   final Store store;
@@ -27,6 +30,10 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _busy = false;
   bool _listening = false;
   String _score = '-';
+  bool _handsFree = false;
+  int _fillers = 0;
+  int _words = 0;
+  int _answers = 0;
 
   Agent get agent => widget.agent;
 
@@ -46,6 +53,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _say(String text) async {
+    await _tts.awaitSpeakCompletion(true);
     await _tts.setLanguage(agent.language);
     await _tts.speak(text);
   }
@@ -68,7 +76,10 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!ready) return showError(context, 'Voice input is not available. Check the microphone permission.');
     await _speech.listen(
       localeId: agent.language.replaceAll('-', '_'),
-      onResult: (r) => _input.text = r.recognizedWords,
+      onResult: (r) {
+        _input.text = r.recognizedWords;
+        if (_handsFree && r.finalResult && !_busy) _send();
+      },
     );
   }
 
@@ -90,6 +101,9 @@ class _ChatScreenState extends State<ChatScreen> {
       final t = await agent.turn(text);
       if (!mounted) return;
       _input.clear();
+      _answers++;
+      _words += text.split(RegExp(r'\s+')).length;
+      _fillers += countFillers(text);
       setState(() {
         _score = '${t.score}';
         _messages
@@ -97,23 +111,44 @@ class _ChatScreenState extends State<ChatScreen> {
           ..add(('them', t.reply))
           ..add(('coach', 'Agent decision: ${t.action}. ${t.observation}${t.tip.isEmpty ? '' : '\nTip: ${t.tip}'}'));
       });
-      await _say(t.reply);
-      if (t.action == 'end') await _finish();
+      if (t.action == 'end') {
+        await _say(t.reply);
+        await _finish();
+      }
     });
+    if (!mounted || _messages.isEmpty || _input.text.isNotEmpty) return;
+    final last = _messages.lastWhere((m) => m.$1 == 'them').$2;
+    await _say(last);
+    if (mounted && _handsFree && !_listening) await _listen();
   }
 
   Future<void> _finish() async {
     final r = await agent.reflect();
-    await widget.store.addSession(agent.goal, r.score, agent.memory);
+    await widget.store.addSession(widget.round == null ? agent.goal : '${widget.round} round: ${agent.goal}', r.score, agent.memory);
+    final mission = widget.mission, round = widget.round;
+    if (mission != null && round != null) {
+      if (r.score > (mission.scores[round] ?? 0)) mission.scores[round] = r.score;
+      await widget.store.saveMission(mission);
+    }
     if (!mounted) return;
-    await Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ReportScreen(report: r, goal: agent.goal)));
+    await Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ReportScreen(report: r, goal: agent.goal, habits: _answers == 0 ? '' : 'Filler words: $_fillers. Average answer: ${(_words / _answers).round()} words.')));
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(agent.role), actions: [TextButton(onPressed: _busy ? null : () => _run(_finish), child: const Text('Finish'))]),
+      appBar: AppBar(title: Text(agent.role), actions: [
+        IconButton(
+          tooltip: 'Hands-free call',
+          icon: Icon(_handsFree ? Icons.headset_mic : Icons.headset_off),
+          onPressed: () {
+            setState(() => _handsFree = !_handsFree);
+            if (_handsFree && !_busy) _listen();
+          },
+        ),
+        TextButton(onPressed: _busy ? null : () => _run(_finish), child: const Text('Finish')),
+      ]),
       body: SafeArea(
         child: Column(children: [
           Padding(padding: const EdgeInsets.all(8), child: Text('${agent.scene}\nDifficulty ${agent.difficulty}/5   Last score $_score/10', textAlign: TextAlign.center)),
@@ -130,6 +165,20 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
             ]),
           ),
+          if (agent.canRetry)
+            TextButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() {
+                        final i = _messages.lastIndexWhere((m) => m.$1 == 'you');
+                        _input.text = _messages[i].$2;
+                        _messages.removeRange(i, _messages.length);
+                        agent.retry();
+                        _score = '-';
+                      }),
+              icon: const Icon(Icons.replay),
+              label: const Text('Try that answer again'),
+            ),
           TextButton(
             onPressed: _busy
                 ? null

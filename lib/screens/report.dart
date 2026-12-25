@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../agent.dart';
 
 class ReportScreen extends StatelessWidget {
-  const ReportScreen({super.key, required this.report, required this.goal});
+  const ReportScreen({super.key, required this.report, required this.goal, this.habits = ''});
+  final String habits;
   final Report report;
   final String goal;
 
@@ -26,6 +27,7 @@ class ReportScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Text(goal, textAlign: TextAlign.center),
         const SizedBox(height: 12),
+        if (habits.isNotEmpty) item(Icons.graphic_eq, 'Speaking habits', habits),
         item(Icons.thumb_up_outlined, 'Strength', report.strength),
         item(Icons.flag_outlined, 'Improve', report.weakness),
         item(Icons.format_quote, 'Better sentence', report.betterSentence),
