@@ -4,6 +4,7 @@ import '../agent.dart';
 import '../store.dart';
 import '../viva.dart';
 import 'exam.dart';
+import 'presentation.dart';
 
 void showMessage(BuildContext context, String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
@@ -123,6 +124,18 @@ class _VivaScreenState extends State<VivaScreen> {
                           if (!context.mounted) return;
                           await Navigator.push(context, MaterialPageRoute(builder: (_) => ExamScreen(agent: agent, viva: v, store: widget.store)));
                         }),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.co_present),
+                label: const Text('Practise my presentation'),
+                onPressed: _busy
+                    ? null
+                    : () {
+                        if (widget.store.apiKey.isEmpty) return showMessage(context, 'Add your API key in Settings first.');
+                        Navigator.push(context,
+                            MaterialPageRoute(builder: (_) => PresentationScreen(agent: _agent(v), viva: v, store: widget.store, style: _style)));
+                      },
               ),
               if (_busy) const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator())),
               const SizedBox(height: 16),

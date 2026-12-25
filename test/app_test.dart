@@ -43,13 +43,27 @@ void main() {
     expect(countFillers('Um, I like, you know, unlikely'), 3);
   });
 
+  test('reviews a presentation and then questions the student', () async {
+    final client = MockClient((request) async {
+      final body = request.method == 'GET'
+          ? {'models': [{'name': 'models/gemini-2.5-flash', 'supportedGenerationMethods': ['generateContent']}]}
+          : {'candidates': [{'content': {'parts': [{'text': jsonEncode({'score': 7, 'covered': ['Problem'], 'missing': ['Testing'], 'advice': 'Add testing', 'first_question': 'How did you test it?'})}]}}]};
+      return http.Response(jsonEncode(body), 200);
+    });
+    final agent = Agent(apiKey: 'fake', client: client, wait: Duration.zero);
+    final review = await agent.review('BraveTalk', 'My app helps students', 60, 5, 'Strict');
+    expect(review.missing, ['Testing']);
+    expect(agent.question, 'How did you test it?');
+    expect(agent.difficulty, 3);
+  });
+
   testWidgets('a student can add a viva and open every tab', (tester) async {
     tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(BraveTalkApp(store: Store(await SharedPreferences.getInstance())));
-    await tester.tap(find.text('New viva practice'));
+    await tester.tap(find.text('New practice'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Database Systems');
     await tester.tap(find.text('Save'));

@@ -1,4 +1,4 @@
-# BraveTalk: AI viva practice
+# BraveTalk: AI viva and presentation defence
 
 ## Problem
 Students may know their project but freeze when a teacher asks questions, and have no one to practise with.
@@ -18,6 +18,7 @@ The examiner observes each answer, decides to go harder, easier, follow up or ch
 6. Revision card
 7. Progress per attempt
 8. Viva tips (offline)
+9. Presentation Defence: speak the presentation, get content feedback, time and filler words, then answer questions about it
 
 ## Out of scope
 Accounts, cloud sync, payments, shared API key server.

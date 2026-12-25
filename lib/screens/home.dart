@@ -21,9 +21,9 @@ class HomeScreen extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('BraveTalk', style: text.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          const Text('Viva tomorrow? Practise with an AI examiner today.', style: TextStyle(color: Colors.white)),
+          const Text('Viva or presentation coming? Practise with an AI examiner today.', style: TextStyle(color: Colors.white)),
           const SizedBox(height: 16),
-          FilledButton.tonal(onPressed: () => open(NewVivaScreen(store: store)), child: const Text('New viva practice')),
+          FilledButton.tonal(onPressed: () => open(NewVivaScreen(store: store)), child: const Text('New practice')),
         ]),
       ),
       if (store.apiKey.isEmpty) const Card(child: ListTile(leading: Icon(Icons.key), title: Text('Add your API key in Settings to begin'))),

@@ -98,6 +98,23 @@ class Agent {
     return question = '${q['question']}';
   }
 
+  /// Reviews a spoken presentation, then prepares the first question about it.
+  Future<Review> review(String projectText, String speech, int seconds, int targetMinutes, String examiner, {int questions = 5}) async {
+    final d = await _think('A student practised a presentation. Project: ${jsonEncode(projectText)}\n'
+        'Transcript from speech recognition (ignore small recognition mistakes): ${jsonEncode(speech)}\n'
+        'Time used: $seconds seconds. Target: $targetMinutes minutes. Examiner style: ${styles[examiner]}.\n'
+        'Judge only the content and structure. Then ask one question about what was said or missed.\n'
+        'JSON: {"score": 0-10, "covered": [string], "missing": [string], "advice": string, "first_question": string}');
+    project = '$projectText\nThe student presented: $speech';
+    style = examiner;
+    total = questions;
+    answers.clear();
+    difficulty = examiner == 'Strict' ? 3 : 2;
+    question = '${d['first_question']}';
+    List<String> list(Object? v) => [for (final x in (v as List? ?? [])) '$x'];
+    return Review(_clamp(d['score'], 0, 10), list(d['covered']), list(d['missing']), '${d['advice']}');
+  }
+
   /// Observe the answer, decide what to do next, then ask.
   Future<Answer> answer(String text) async {
     final d = await _think('Viva. Examiner style: ${styles[style]}. Difficulty $difficulty/5.\n'
@@ -131,6 +148,13 @@ class Answer {
   Answer(this.question, this.text, this.topic, this.score, this.feedback, this.modelAnswer, this.action);
   final String question, text, topic, feedback, modelAnswer, action;
   final int score;
+}
+
+class Review {
+  Review(this.score, this.covered, this.missing, this.advice);
+  final int score;
+  final List<String> covered, missing;
+  final String advice;
 }
 
 class AgentError implements Exception {
