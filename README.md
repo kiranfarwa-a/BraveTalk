@@ -8,7 +8,8 @@ A Flutter mobile app that uses agentic AI to practise difficult conversations by
 
 ## Code
 - `lib/agent.dart`: the AI agent
-- `lib/main.dart`: screens and voice
+- `lib/main.dart` and `lib/screens/`: screens and voice
+- `SCOPE.md`: idea, scope and modules
 - `test/agent_test.dart`: agent test with a fake AI
 - `web_prototype/`: the earlier web version
 
