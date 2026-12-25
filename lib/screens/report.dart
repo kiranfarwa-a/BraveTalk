@@ -3,35 +3,37 @@ import 'package:flutter/material.dart';
 import '../agent.dart';
 
 class ReportScreen extends StatelessWidget {
-  const ReportScreen({super.key, required this.report, required this.goal, this.habits = ''});
-  final String habits;
-  final Report report;
-  final String goal;
+  const ReportScreen({super.key, required this.answers, required this.readiness, required this.fillers});
+  final List<Answer> answers;
+  final int readiness, fillers;
 
   @override
   Widget build(BuildContext context) {
-    Widget item(IconData icon, String title, String body) => Card(child: ListTile(leading: Icon(icon), title: Text(title), subtitle: Text(body)));
+    final text = Theme.of(context).textTheme;
+    final words = answers.fold(0, (s, a) => s + a.text.split(RegExp(r'\s+')).length);
     return Scaffold(
-      appBar: AppBar(title: const Text('Coach report')),
+      appBar: AppBar(title: const Text('Viva report')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Center(
-          child: SizedBox(
-            width: 140,
-            height: 140,
-            child: Stack(fit: StackFit.expand, children: [
-              CircularProgressIndicator(value: report.score / 10, strokeWidth: 12, backgroundColor: Colors.black12),
-              Center(child: Text('${report.score}/10', style: Theme.of(context).textTheme.headlineMedium)),
-            ]),
+        Center(child: Text('$readiness%', style: text.displayMedium)),
+        const Center(child: Text('viva readiness')),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.graphic_eq),
+            title: const Text('Speaking habits'),
+            subtitle: Text('Filler words: $fillers. Average answer: ${answers.isEmpty ? 0 : (words / answers.length).round()} words.'),
           ),
         ),
-        const SizedBox(height: 12),
-        Text(goal, textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        if (habits.isNotEmpty) item(Icons.graphic_eq, 'Speaking habits', habits),
-        item(Icons.thumb_up_outlined, 'Strength', report.strength),
-        item(Icons.flag_outlined, 'Improve', report.weakness),
-        item(Icons.format_quote, 'Better sentence', report.betterSentence),
-        item(Icons.next_plan_outlined, 'Next practice', report.nextPractice),
+        for (final a in answers)
+          Card(
+            child: ExpansionTile(
+              leading: CircleAvatar(backgroundColor: a.score < 6 ? Colors.orange.shade200 : Colors.green.shade200, child: Text('${a.score}')),
+              title: Text(a.question),
+              subtitle: Text(a.topic),
+              childrenPadding: const EdgeInsets.all(12),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              children: [Text('You said: ${a.text}\n\nFeedback: ${a.feedback}\n\nBetter answer: ${a.modelAnswer}')],
+            ),
+          ),
         const SizedBox(height: 12),
         FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
       ]),

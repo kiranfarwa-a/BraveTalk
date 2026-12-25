@@ -2,33 +2,23 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// Agentic core: plan, then observe-decide-act on every turn, then reflect and remember.
+/// Agentic examiner: asks, observes the answer, decides the next move and remembers weak topics.
 class Agent {
-  Agent({required this.apiKey, this.language = 'en-US', List<String>? memory, http.Client? client, this.wait = const Duration(milliseconds: 1500)})
-      : memory = memory ?? [],
-        _client = client ?? http.Client();
+  Agent({required this.apiKey, this.language = 'en-US', http.Client? client, this.wait = const Duration(milliseconds: 1500)})
+      : _client = client ?? http.Client();
 
   static const _api = 'https://generativelanguage.googleapis.com/v1beta/';
-  static const _rules = 'You are BraveTalk, a supportive conversation-practice coach. Use simple language. '
+  static const _rules = 'You are BraveTalk, a fair university viva examiner and coach. Use simple language. '
       'Stay respectful: never insult or threaten. If the user mentions self-harm or real danger, '
-      'stop the role play, set action to end, and kindly urge them to contact a trusted person or emergency services now. '
+      'stop the viva and kindly urge them to contact a trusted person or emergency services now. '
       'Reply with JSON only.';
-  static const _urdu = ' Write every text value in simple Urdu script, but keep JSON keys and the action value in English.';
+  static const _urdu = ' Write every text value in simple Urdu script, but keep JSON keys, the action value and technical terms in English.';
 
   final String apiKey;
   final String language;
-  final List<String> memory;
   final Duration wait;
   final http.Client _client;
   List<String> _models = [];
-
-  String goal = '';
-  String role = '';
-  String _style = '';
-  String scene = '';
-  String success = '';
-  int difficulty = 2;
-  final List<Map<String, String>> history = [];
 
   Map<String, String> get _headers => {'Content-Type': 'application/json', 'x-goog-api-key': apiKey};
 
@@ -80,96 +70,67 @@ class Agent {
 
   static int _clamp(Object? value, int low, int high) => (num.tryParse('$value')?.round() ?? low).clamp(low, high);
 
-  int _previousDifficulty = 2;
+  static const styles = {
+    'Friendly': 'encouraging and patient',
+    'Normal': 'neutral and professional',
+    'Strict': 'demanding: asks why and how, challenges vague answers, stays respectful',
+  };
 
-  bool get canRetry => history.length >= 3;
+  String project = '';
+  String style = 'Normal';
+  String question = '';
+  int difficulty = 2;
+  int total = 5;
+  final List<Answer> answers = [];
 
-  /// Removes the last exchange so the user can answer the hard moment again.
-  void retry() {
-    if (!canRetry) return;
-    history.removeRange(history.length - 2, history.length);
-    difficulty = _previousDifficulty;
+  bool get finished => answers.length >= total;
+
+  Future<String> start(String projectText, String examiner, {List<String> weakTopics = const [], int questions = 5}) async {
+    project = projectText;
+    style = examiner;
+    total = questions;
+    answers.clear();
+    difficulty = examiner == 'Strict' ? 3 : 2;
+    final q = await _think('Start a viva. Examiner style: ${styles[style]}. Difficulty $difficulty/5.\n'
+        'Student project or topic: ${jsonEncode(project)}\n'
+        'Weak topics from earlier attempts, test these first: ${jsonEncode(weakTopics)}\n'
+        'Ask ONE short question. JSON: {"question": string}');
+    return question = '${q['question']}';
   }
 
-  Future<List<String>> pocketCard(String userGoal, String person, String fear) async {
-    final c = await _think('Write a tiny card to read just before a real conversation. Goal: $userGoal. Person: $person. '
-        'Fear: $fear. Weak points from practice: ${jsonEncode(memory)}\n'
-        'JSON: {"first_sentence": string, "key_reason": string, "if_they_say_no": string}');
-    return ['Start with: ${c['first_sentence']}', 'Your reason: ${c['key_reason']}', 'If they say no: ${c['if_they_say_no']}'];
-  }
-
-  Future<String> realityCheck(String userGoal, String fear, String outcome) async {
-    final r = await _think('The user practised and then had the real conversation. Goal: $userGoal. Earlier fear: $fear. '
-        'What really happened: ${jsonEncode(outcome)}\nBe honest and kind. Compare the fear with reality and give one next step.\n'
-        'JSON: {"fear_vs_reality": string, "lesson": string, "next_step": string}');
-    memory.add('${r['lesson']}');
-    if (memory.length > 10) memory.removeAt(0);
-    return 'Fear vs reality: ${r['fear_vs_reality']}\n\nLesson: ${r['lesson']}\n\nNext step: ${r['next_step']}';
-  }
-
-  Future<String> plan(String userGoal, String person, {String style = '', String fear = ''}) async {
-    final p = await _think('Plan a practice conversation. User goal: $userGoal\n'
-        '${person.isEmpty ? '' : 'You must play this person and use exactly this name as the role: ${jsonEncode(person)}\n'}'
-        '${style.isEmpty ? '' : 'Your personality in this round: $style.\n'}'
-        '${fear.isEmpty ? '' : 'The user is afraid of this, so include it realistically: ${jsonEncode(fear)}\n'}'
-        'Weak points from earlier sessions: ${jsonEncode(memory)}\n'
-        'Choose who you will play and a starting difficulty that trains those weak points.\n'
-        'JSON: {"role": string, "scene": string, "difficulty": 1-5, "opening": string, "success": string}');
-    goal = userGoal;
-    _style = style;
-    role = '${p['role']}';
-    scene = '${p['scene']}';
-    success = '${p['success']}';
-    difficulty = _clamp(p['difficulty'], 1, 5);
-    _previousDifficulty = difficulty;
-    history
-      ..clear()
-      ..add({'who': 'them', 'text': '${p['opening']}'});
-    return '${p['opening']}';
-  }
-
-  Future<Turn> turn(String message) async {
-    final next = [...history, {'who': 'user', 'text': message}];
-    final d = await _think('You play: $role. Personality: $_style. Scene: $scene. User goal: $goal. Success means: $success. '
-        'Current difficulty: $difficulty/5.\nConversation: ${jsonEncode(next)}\n'
-        "Observe the user's last reply, then decide ONE action: continue, push_back (they are doing well), "
-        'ease_off (they are struggling), coach (give a tip), or end (goal reached or clearly over).\n'
-        'JSON: {"observation": string, "score": 1-10, "action": string, "reply": string, "tip": string}');
-    final step = d['action'] == 'push_back' ? 1 : (d['action'] == 'ease_off' ? -1 : 0);
-    _previousDifficulty = difficulty;
+  /// Observe the answer, decide what to do next, then ask.
+  Future<Answer> answer(String text) async {
+    final d = await _think('Viva. Examiner style: ${styles[style]}. Difficulty $difficulty/5.\n'
+        'Project: ${jsonEncode(project)}\nAlready asked: ${jsonEncode([for (final a in answers) a.question])}\n'
+        'Question: ${jsonEncode(question)}\nStudent answer: ${jsonEncode(text)}\n'
+        'Score the answer honestly. Then decide ONE action: harder (strong answer), easier (weak answer), '
+        'follow_up (vague or incomplete), or next_topic (topic is covered). Write the next question to match.\n'
+        'JSON: {"topic": string, "score": 0-10, "feedback": string, "model_answer": string, "action": string, "next_question": string}');
+    final result = Answer(question, text, '${d['topic']}', _clamp(d['score'], 0, 10), '${d['feedback']}', '${d['model_answer']}', '${d['action']}');
+    answers.add(result);
+    final step = result.action == 'harder' ? 1 : (result.action == 'easier' ? -1 : 0);
     difficulty = _clamp(difficulty + step, 1, 5);
-    history
-      ..clear()
-      ..addAll(next)
-      ..add({'who': 'them', 'text': '${d['reply']}'});
-    return Turn('${d['reply']}', '${d['action']}', '${d['observation']}', '${d['tip'] ?? ''}', _clamp(d['score'], 1, 10));
+    question = '${d['next_question']}';
+    return result;
   }
 
   Future<String> hint() async {
-    final h = await _think('Suggest one short, confident reply the user could say next. Goal: $goal. '
-        'Conversation: ${jsonEncode(history)}\nJSON: {"suggestion": string}');
-    return '${h['suggestion']}';
+    final h = await _think('Give a short hint, not the full answer. Project: ${jsonEncode(project)}. Question: ${jsonEncode(question)}\n'
+        'JSON: {"hint": string}');
+    return '${h['hint']}';
   }
 
-  Future<Report> reflect() async {
-    final r = await _think('Review this practice. Goal: $goal. Conversation: ${jsonEncode(history)}\n'
-        'JSON: {"score": 1-10, "strength": string, "weakness": string, "better_sentence": string, "next_practice": string}');
-    memory.add('${r['weakness']}');
-    if (memory.length > 10) memory.removeAt(0);
-    return Report(_clamp(r['score'], 1, 10), '${r['strength']}', '${r['weakness']}', '${r['better_sentence']}', '${r['next_practice']}');
+  Future<List<String>> revisionCard(String projectText, List<String> weakTopics) async {
+    final c = await _think('Make a revision card to read just before a viva. Project: ${jsonEncode(projectText)}. '
+        'Weak topics: ${jsonEncode(weakTopics)}\nJSON: {"points": [5 short strings]}');
+    return [for (final p in c['points'] as List) '$p'];
   }
 }
 
-class Turn {
-  Turn(this.reply, this.action, this.observation, this.tip, this.score);
-  final String reply, action, observation, tip;
+class Answer {
+  Answer(this.question, this.text, this.topic, this.score, this.feedback, this.modelAnswer, this.action);
+  final String question, text, topic, feedback, modelAnswer, action;
   final int score;
-}
-
-class Report {
-  Report(this.score, this.strength, this.weakness, this.betterSentence, this.nextPractice);
-  final int score;
-  final String strength, weakness, betterSentence, nextPractice;
 }
 
 class AgentError implements Exception {
