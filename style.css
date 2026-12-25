@@ -1,0 +1,19 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f4f2ff;color:#1c1640;font:16px system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px}
+h1{color:#5b3df5;margin:8px 0 0}
+.sub{margin-top:4px}
+input,textarea,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #cbc5f5;border-radius:10px;font:inherit}
+button{background:#5b3df5;color:#fff;border:0;border-radius:10px;padding:12px 18px;font:inherit;cursor:pointer}
+button:disabled{opacity:.5}
+button.plain{background:#e4e0ff;color:#1c1640}
+.row{display:flex;gap:8px}
+.row button{flex:1}
+.card{background:#fff;border-radius:12px;padding:12px;white-space:pre-wrap}
+#log p{padding:10px 12px;border-radius:12px;margin:8px 0;white-space:pre-wrap}
+.you{background:#5b3df5;color:#fff;margin-left:40px!important}
+.them{background:#fff;margin-right:40px!important}
+.coach{background:#fff3c4}
+#status{color:#a3150f}
+.card,#log p{unicode-bidi:plaintext}
+#hint{margin-bottom:6px}

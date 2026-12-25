@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5b3df5">
+<link rel="manifest" href="manifest.json">
+<title>BraveTalk</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>BraveTalk</h1>
+  <p class="sub">Practise difficult conversations with an AI coach</p>
+
+  <section id="home">
+    <label for="key">Gemini API key</label>
+    <input id="key" type="password" placeholder="Paste your key (stays on this device)">
+    <label for="lang">Practice language</label>
+    <select id="lang"><option value="en-US">English</option><option value="ur-PK">اردو (Urdu)</option></select>
+    <label for="preset">Ready-made scenario</label>
+    <select id="preset">
+      <option value="">Write my own</option>
+      <option>Ask my teacher for a deadline extension</option>
+      <option>Answer a job interview question with confidence</option>
+      <option>Politely say no to a friend who wants to copy my assignment</option>
+      <option>Tell a teammate they are not doing their share of the work</option>
+      <option>Negotiate my internship stipend</option>
+    </select>
+    <label for="person">Who are you talking to? (optional)</label>
+    <input id="person" placeholder="Example: my teacher, Dr. ...">
+    <label for="goal">What conversation do you want to practise?</label>
+    <textarea id="goal" rows="3" placeholder="Example: ask my teacher for a deadline extension"></textarea>
+    <button id="start">Start practice</button>
+    <h2>My progress</h2>
+    <ul id="progress"></ul>
+    <h2>Coach memory</h2>
+    <ul id="memory"></ul>
+    <button id="clear" class="plain">Clear memory</button>
+  </section>
+
+  <section id="chat" hidden>
+    <p id="scene" class="card"></p>
+    <p>Difficulty: <b id="level"></b>/5 &nbsp; Last score: <b id="score">-</b>/10</p>
+    <div id="log"></div>
+    <button id="hint" class="plain">Help me reply</button>
+    <textarea id="msg" dir="auto" rows="2" placeholder="Type or tap Speak"></textarea>
+    <div class="row">
+      <button id="mic">Speak</button>
+      <button id="send">Send</button>
+      <button id="end" class="plain">Finish</button>
+    </div>
+  </section>
+
+  <section id="report" hidden>
+    <h2>Coach report</h2>
+    <div id="summary" class="card"></div>
+    <button id="again">Practise again</button>
+  </section>
+
+  <p id="status" role="status"></p>
+</main>
+<script src="agent.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
