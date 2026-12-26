@@ -21,7 +21,7 @@ class Store extends ChangeNotifier {
   bool get aiReady => firebaseReady || apiKey.isNotEmpty;
   List<Viva> get vivas => List.of(_vivas);
 
-  Agent agent(String language) => Agent(firebaseReady ? FirebaseGateway(firebaseModel) : GeminiGateway(apiKey), language: language);
+  Agent agent(String language) => Agent(firebaseReady ? FirebaseGateway(firebaseModels) : GeminiGateway(apiKey), language: language);
 
   Future<void> load() async {
     // Move practices saved by the previous version into SQLite.

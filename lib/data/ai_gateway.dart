@@ -21,15 +21,23 @@ abstract class AiGateway {
 
 /// Firebase AI Logic (middleware): the Gemini key stays in Firebase, not in the app.
 class FirebaseGateway implements AiGateway {
-  FirebaseGateway(this.model);
-  final String model;
+  FirebaseGateway(this.models);
+  final List<String> models;
 
   @override
   Future<Map<String, dynamic>> ask(String task) async {
-    final response = await FirebaseAI.googleAI()
-        .generativeModel(model: model, systemInstruction: Content.system(rules), generationConfig: GenerationConfig(responseMimeType: 'application/json'))
-        .generateContent([Content.text(task)]);
-    return jsonDecode(response.text ?? '{}') as Map<String, dynamic>;
+    Object error = AiError('No model is available');
+    for (final model in models) {
+      try {
+        final response = await FirebaseAI.googleAI()
+            .generativeModel(model: model, systemInstruction: Content.system(rules), generationConfig: GenerationConfig(responseMimeType: 'application/json'))
+            .generateContent([Content.text(task)]);
+        return jsonDecode(response.text ?? '') as Map<String, dynamic>;
+      } catch (e) {
+        error = e;
+      }
+    }
+    throw AiError('$error');
   }
 }
 

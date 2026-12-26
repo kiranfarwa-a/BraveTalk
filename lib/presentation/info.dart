@@ -71,6 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 12),
         if (widget.store.firebaseReady) const ListTile(leading: Icon(Icons.cloud_done), title: Text('Connected through Firebase AI Logic')),
+        if (!widget.store.firebaseReady) ...[
         TextField(controller: _key, obscureText: true, decoration: const InputDecoration(labelText: 'Gemini API key')),
         const SizedBox(height: 8),
         FilledButton(
@@ -80,8 +81,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           },
           child: const Text('Save'),
         ),
+        ],
         const Divider(),
-        const ListTile(title: Text('Plans (proposed, not sold yet)'), subtitle: Text('Free: practise with your own key.\nStudent Pro and University plans: future work.')),
-        const Text('Your key stays on this phone. Your project text and answers are sent to Google Gemini. AI scores can be wrong.'),
+        const ListTile(title: Text('Plans (proposed, not sold yet)'), subtitle: Text('Free: basic practice.\nStudent Pro and University plans: future work.')),
+        const Text('Your project text and answers are sent to Google Gemini. AI scores can be wrong.'),
       ]);
 }

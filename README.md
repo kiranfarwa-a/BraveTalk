@@ -9,5 +9,5 @@ A Flutter app where an agentic AI examiner helps students practise for vivas, in
 - `test/app_test.dart`: tests with a fake AI
 
 ## APK
-Built by GitHub Actions. Download `BraveTalk.apk` from the latest release. Each user adds their own Gemini API key in Settings.
+Built by GitHub Actions. Download `BraveTalk.apk` from the latest release. AI requests go through Firebase AI Logic, so users do not need a key.
 `web_prototype/` holds an earlier idea and is not part of the app.

@@ -23,7 +23,7 @@ The examiner observes each answer, decides to go harder, easier, follow up or ch
 ## Tools and technologies
 Flutter (Dart), SQLite, Firebase AI Logic, Gemini API, speech_to_text, flutter_tts, share_plus, Git and GitHub.
 
-Firebase AI Logic is active when `lib/data/firebase_config.dart` is filled. Until then the app calls the Gemini API with the user's own key.
+Firebase AI Logic is connected, so users do not type an API key.
 
 ## Architecture and practices
 Layers: `presentation`, `logic`, `domain`, `data`. Repository pattern for storage, Strategy pattern for examiner difficulty, three agent roles (Planner, Examiner, Coach), input checks, error handling, unit and widget tests.
