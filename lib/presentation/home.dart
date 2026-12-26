@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../store.dart';
+import '../logic/store.dart';
 import 'viva_screens.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -26,7 +26,7 @@ class HomeScreen extends StatelessWidget {
           FilledButton.tonal(onPressed: () => open(NewVivaScreen(store: store)), child: const Text('New practice')),
         ]),
       ),
-      if (store.apiKey.isEmpty) const Card(child: ListTile(leading: Icon(Icons.key), title: Text('Add your API key in Settings to begin'))),
+      if (!store.aiReady) const Card(child: ListTile(leading: Icon(Icons.key), title: Text('Add your API key in Settings to begin'))),
       const SizedBox(height: 12),
       Text('My vivas', style: text.titleMedium),
       if (store.vivas.isEmpty)

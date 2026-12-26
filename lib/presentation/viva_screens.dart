@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../agent.dart';
-import '../store.dart';
-import '../viva.dart';
+import '../domain/examiner_strategy.dart';
+import '../logic/agent.dart';
+import '../logic/store.dart';
+import '../domain/viva.dart';
 import 'exam.dart';
 import 'presentation.dart';
 
@@ -69,7 +70,7 @@ class _VivaScreenState extends State<VivaScreen> {
   bool _busy = false;
 
   Future<void> _run(Future<void> Function() work) async {
-    if (widget.store.apiKey.isEmpty) return showMessage(context, 'Add your API key in Settings first.');
+    if (!widget.store.aiReady) return showMessage(context, 'Add your API key in Settings first.');
     setState(() => _busy = true);
     try {
       await work();
@@ -80,7 +81,7 @@ class _VivaScreenState extends State<VivaScreen> {
     }
   }
 
-  Agent _agent(Viva v) => Agent(apiKey: widget.store.apiKey, language: v.language);
+  Agent _agent(Viva v) => widget.store.agent(v.language);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -108,7 +109,7 @@ class _VivaScreenState extends State<VivaScreen> {
               Text('Choose your examiner', style: text.titleMedium),
               const SizedBox(height: 8),
               SegmentedButton<String>(
-                segments: [for (final s in Agent.styles.keys) ButtonSegment(value: s, label: Text(s))],
+                segments: [for (final s in ExaminerStrategy.all) ButtonSegment(value: s.name, label: Text(s.name))],
                 selected: {_style},
                 onSelectionChanged: (s) => setState(() => _style = s.first),
               ),
@@ -132,7 +133,7 @@ class _VivaScreenState extends State<VivaScreen> {
                 onPressed: _busy
                     ? null
                     : () {
-                        if (widget.store.apiKey.isEmpty) return showMessage(context, 'Add your API key in Settings first.');
+                        if (!widget.store.aiReady) return showMessage(context, 'Add your API key in Settings first.');
                         Navigator.push(context,
                             MaterialPageRoute(builder: (_) => PresentationScreen(agent: _agent(v), viva: v, store: widget.store, style: _style)));
                       },

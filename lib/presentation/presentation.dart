@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-import '../agent.dart';
-import '../store.dart';
-import '../viva.dart';
+import '../logic/agent.dart';
+import '../logic/store.dart';
+import '../domain/viva.dart';
 import 'exam.dart';
 import 'viva_screens.dart';
 

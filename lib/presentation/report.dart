@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
-import '../agent.dart';
+import '../logic/agent.dart';
 
 class ReportScreen extends StatelessWidget {
   const ReportScreen({super.key, required this.answers, required this.readiness, required this.fillers});
@@ -35,6 +36,12 @@ class ReportScreen extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 12),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.share),
+          label: const Text('Share score card'),
+          onPressed: () => SharePlus.instance.share(ShareParams(
+              text: 'BraveTalk score card\nReadiness: $readiness%\nQuestions answered: ${answers.length}')),
+        ),
         FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
       ]),
     );

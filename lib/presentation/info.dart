@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../store.dart';
+import '../logic/store.dart';
 
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key, required this.store});
@@ -70,6 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
         Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 12),
+        if (widget.store.firebaseReady) const ListTile(leading: Icon(Icons.cloud_done), title: Text('Connected through Firebase AI Logic')),
         TextField(controller: _key, obscureText: true, decoration: const InputDecoration(labelText: 'Gemini API key')),
         const SizedBox(height: 8),
         FilledButton(
