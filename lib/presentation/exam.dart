@@ -47,6 +47,7 @@ class _ExamScreenState extends State<ExamScreen> {
   Future<void> _ask() async {
     await _tts.awaitSpeakCompletion(true);
     await _tts.setLanguage(agent.language);
+    await _tts.setPitch(agent.member?.pitch ?? 1.0);
     await _tts.speak(agent.question);
     if (mounted && _handsFree && !_listening) await _listen();
   }
@@ -82,7 +83,7 @@ class _ExamScreenState extends State<ExamScreen> {
     await widget.store.saveViva(viva);
     if (!mounted) return;
     await Navigator.pushReplacement(
-        context, MaterialPageRoute(builder: (_) => ReportScreen(answers: agent.answers, readiness: viva.readiness, fillers: _fillers)));
+        context, MaterialPageRoute(builder: (_) => ReportScreen(viva: viva, answers: agent.answers, readiness: viva.readiness, fillers: _fillers)));
   }
 
   Future<void> _send() async {
@@ -121,7 +122,7 @@ class _ExamScreenState extends State<ExamScreen> {
     final text = Theme.of(context).textTheme;
     final last = agent.answers.isEmpty ? null : agent.answers.last;
     return Scaffold(
-      appBar: AppBar(title: Text('${agent.style} examiner'), actions: [
+      appBar: AppBar(title: Text(agent.isPanel ? 'Panel viva' : '${agent.style} examiner'), actions: [
         IconButton(
           tooltip: 'Hands-free',
           icon: Icon(_handsFree ? Icons.headset_mic : Icons.headset_off),
@@ -137,6 +138,8 @@ class _ExamScreenState extends State<ExamScreen> {
           LinearProgressIndicator(value: agent.answers.length / agent.total, minHeight: 8),
           const SizedBox(height: 8),
           Text('Question ${agent.answers.length + 1} of ${agent.total} · Difficulty ${agent.difficulty}/5'),
+          if (agent.member != null)
+            ListTile(contentPadding: EdgeInsets.zero, leading: CircleAvatar(child: Text(agent.member!.name[0])), title: Text('${agent.member!.name} asks')),
           Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(agent.question, style: text.titleMedium))),
           if (_hint.isNotEmpty) Card(color: const Color(0xFFFFF3C4), child: Padding(padding: const EdgeInsets.all(12), child: Text('Hint: $_hint'))),
           const SizedBox(height: 8),

@@ -10,11 +10,12 @@ import 'exam.dart';
 import 'viva_screens.dart';
 
 class PresentationScreen extends StatefulWidget {
-  const PresentationScreen({super.key, required this.agent, required this.viva, required this.store, required this.style});
+  const PresentationScreen({super.key, required this.agent, required this.viva, required this.store, required this.style, this.panel = false});
   final Agent agent;
   final Viva viva;
   final Store store;
   final String style;
+  final bool panel;
 
   @override
   State<PresentationScreen> createState() => _PresentationScreenState();
@@ -74,7 +75,8 @@ class _PresentationScreenState extends State<PresentationScreen> {
     if (_recording) await _toggle();
     setState(() => _busy = true);
     try {
-      final review = await widget.agent.review(widget.viva.brief, _text.text.trim(), _seconds, _minutes, widget.style);
+      final review = await widget.agent.review(widget.viva.brief, _text.text.trim(), _seconds, _minutes, widget.style,
+          withPanel: widget.panel, topics: widget.viva.topics.keys.toList());
       if (mounted) setState(() => _review = review);
     } catch (e) {
       if (mounted) showMessage(context, 'Error: $e');

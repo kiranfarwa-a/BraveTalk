@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:http/http.dart' as http;
@@ -16,7 +17,8 @@ class AiError implements Exception {
 
 /// The only way the logic layer talks to the language model.
 abstract class AiGateway {
-  Future<Map<String, dynamic>> ask(String task);
+  /// [pdf] is an optional document the model should read.
+  Future<Map<String, dynamic>> ask(String task, {Uint8List? pdf});
 }
 
 /// Firebase AI Logic (middleware): the Gemini key stays in Firebase, not in the app.
@@ -25,13 +27,14 @@ class FirebaseGateway implements AiGateway {
   final List<String> models;
 
   @override
-  Future<Map<String, dynamic>> ask(String task) async {
+  Future<Map<String, dynamic>> ask(String task, {Uint8List? pdf}) async {
+    final content = pdf == null ? Content.text(task) : Content.multi([TextPart(task), InlineDataPart('application/pdf', pdf)]);
     Object error = AiError('No model is available');
     for (final model in models) {
       try {
         final response = await FirebaseAI.googleAI()
             .generativeModel(model: model, systemInstruction: Content.system(rules), generationConfig: GenerationConfig(responseMimeType: 'application/json'))
-            .generateContent([Content.text(task)]);
+            .generateContent([content]);
         return jsonDecode(response.text ?? '') as Map<String, dynamic>;
       } catch (e) {
         error = e;
@@ -75,11 +78,19 @@ class GeminiGateway implements AiGateway {
 
   /// A busy model is retried once, then the next model is tried.
   @override
-  Future<Map<String, dynamic>> ask(String task) async {
+  Future<Map<String, dynamic>> ask(String task, {Uint8List? pdf}) async {
     if (_models.isEmpty) await _findModels();
     final body = jsonEncode({
       'systemInstruction': {'parts': [{'text': rules}]},
-      'contents': [{'role': 'user', 'parts': [{'text': task}]}],
+      'contents': [
+        {
+          'role': 'user',
+          'parts': [
+            {'text': task},
+            if (pdf != null) {'inlineData': {'mimeType': 'application/pdf', 'data': base64Encode(pdf)}},
+          ]
+        }
+      ],
       'generationConfig': {'responseMimeType': 'application/json'},
     });
     var error = 'Request failed';

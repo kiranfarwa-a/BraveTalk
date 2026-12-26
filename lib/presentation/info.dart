@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../logic/store.dart';
+import 'account.dart';
 
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key, required this.store});
@@ -15,7 +16,22 @@ class ProgressScreen extends StatelessWidget {
       if (practised.isEmpty) const Card(child: ListTile(title: Text('No attempts yet'))),
       for (final v in practised) ...[
         const SizedBox(height: 16),
-        Text(v.title, style: text.titleMedium),
+        Text(v.title, style: text.titleLarge),
+        if (v.topics.isNotEmpty) Text('Topic mastery (weakest first)', style: text.titleSmall),
+        for (final t in v.topics.entries.toList()..sort((a, b) => a.value.compareTo(b.value)))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${t.key} · ${t.value}/10 · ${t.value >= 8 ? 'Strong' : t.value >= 6 ? 'Okay' : 'Needs practice'}'),
+              LinearProgressIndicator(
+                value: t.value / 10,
+                minHeight: 10,
+                color: t.value >= 8 ? Colors.green : t.value >= 6 ? Colors.orange : Colors.red,
+              ),
+            ]),
+          ),
+        const SizedBox(height: 8),
+        Text('Attempts', style: text.titleSmall),
         for (final (i, score) in v.attempts.indexed)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -82,8 +98,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: const Text('Save'),
         ),
         ],
+        if (widget.store.cloud != null) ...[const Divider(), AccountSection(store: widget.store)],
         const Divider(),
         const ListTile(title: Text('Plans (proposed, not sold yet)'), subtitle: Text('Free: basic practice.\nStudent Pro and University plans: future work.')),
-        const Text('Your project text and answers are sent to Google Gemini. AI scores can be wrong.'),
+        const Text('Your project text, uploaded PDFs and answers are sent to Google Gemini. A cloud backup is saved in Firebase. AI scores can be wrong.'),
       ]);
 }

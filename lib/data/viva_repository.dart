@@ -17,22 +17,33 @@ class SqliteVivaRepository implements VivaRepository {
 
   Future<Database> _open() async => _db ??= await openDatabase(
         join(await getDatabasesPath(), 'bravetalk.db'),
-        version: 1,
-        onCreate: (db, _) => db.execute('CREATE TABLE vivas(id TEXT PRIMARY KEY, title TEXT, details TEXT, language TEXT, attempts TEXT, weak TEXT, card TEXT)'),
+        version: 2,
+        onCreate: (db, _) => db.execute('CREATE TABLE vivas(id TEXT PRIMARY KEY, title TEXT, details TEXT, language TEXT, attempts TEXT, weak TEXT, card TEXT, extra TEXT)'),
+        onUpgrade: (db, from, _) async {
+          if (from < 2) await db.execute('ALTER TABLE vivas ADD COLUMN extra TEXT');
+        },
       );
+
+  static const _lists = ['attempts', 'weak', 'card'];
+  static const _columns = ['id', 'title', 'details', 'language', ..._lists];
 
   @override
   Future<List<Viva>> all() async => [
         for (final row in await (await _open()).query('vivas', orderBy: 'id'))
-          Viva.fromJson({...row, for (final k in ['attempts', 'weak', 'card']) k: jsonDecode(row[k] as String)})
+          Viva.fromJson({
+            ...row,
+            for (final k in _lists) k: jsonDecode(row[k] as String),
+            ...jsonDecode(row['extra'] as String? ?? '{}') as Map<String, dynamic>,
+          })
       ];
 
   @override
   Future<void> save(Viva viva) async {
-    final row = viva.toJson();
-    for (final k in ['attempts', 'weak', 'card']) {
-      row[k] = jsonEncode(row[k]);
-    }
+    final json = viva.toJson();
+    final row = <String, Object?>{
+      for (final k in _columns) k: _lists.contains(k) ? jsonEncode(json[k]) : json[k],
+      'extra': jsonEncode({for (final e in json.entries) if (!_columns.contains(e.key)) e.key: e.value}),
+    };
     await (await _open()).insert('vivas', row, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 

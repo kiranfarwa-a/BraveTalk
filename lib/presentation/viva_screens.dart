@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/examiner_strategy.dart';
@@ -68,6 +69,33 @@ class VivaScreen extends StatefulWidget {
 class _VivaScreenState extends State<VivaScreen> {
   String _style = 'Normal';
   bool _busy = false;
+  bool _panel = false;
+
+  Future<void> _upload(Viva v) async {
+    const type = XTypeGroup(label: 'PDF', extensions: ['pdf'], mimeTypes: ['application/pdf']);
+    final file = await openFile(acceptedTypeGroups: [type]);
+    if (file == null || !mounted) return;
+    await _run(() async {
+      if (await file.length() > 10 * 1024 * 1024) throw 'Choose a PDF smaller than 10 MB.';
+      v.document = await _agent(v).readDocument(await file.readAsBytes());
+      v.documentName = file.name;
+      await widget.store.saveViva(v);
+    });
+  }
+
+  Future<void> _pickDate(Viva v) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final saved = DateTime.tryParse(v.examDate);
+    final date = await showDatePicker(
+        context: context,
+        initialDate: saved != null && !saved.isBefore(today) ? saved : today,
+        firstDate: today,
+        lastDate: today.add(const Duration(days: 365)));
+    if (date == null) return;
+    v.examDate = date.toIso8601String().substring(0, 10);
+    await widget.store.saveViva(v);
+  }
 
   Future<void> _run(Future<void> Function() work) async {
     if (!widget.store.aiReady) return showMessage(context, 'Add your API key in Settings first.');
@@ -91,6 +119,7 @@ class _VivaScreenState extends State<VivaScreen> {
           if (found.isEmpty) return const Scaffold();
           final v = found.first;
           final text = Theme.of(context).textTheme;
+          final days = v.daysLeft(DateTime.now());
           return Scaffold(
             appBar: AppBar(title: Text(v.title), actions: [
               IconButton(
@@ -113,15 +142,21 @@ class _VivaScreenState extends State<VivaScreen> {
                 selected: {_style},
                 onSelectionChanged: (s) => setState(() => _style = s.first),
               ),
-              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Panel viva'),
+                subtitle: const Text('Supervisor, External and HOD'),
+                value: _panel,
+                onChanged: (on) => setState(() => _panel = on),
+              ),
               FilledButton.icon(
                 icon: const Icon(Icons.mic),
-                label: const Text('Start viva (5 questions)'),
+                label: Text('Start viva (${_panel ? 6 : 5} questions)'),
                 onPressed: _busy
                     ? null
                     : () => _run(() async {
                           final agent = _agent(v);
-                          await agent.start(v.brief, _style, weakTopics: v.weak);
+                          await agent.start(v.brief, _style, weakTopics: v.weak, withPanel: _panel, topics: v.topics.keys.toList());
                           if (!context.mounted) return;
                           await Navigator.push(context, MaterialPageRoute(builder: (_) => ExamScreen(agent: agent, viva: v, store: widget.store)));
                         }),
@@ -135,10 +170,72 @@ class _VivaScreenState extends State<VivaScreen> {
                     : () {
                         if (!widget.store.aiReady) return showMessage(context, 'Add your API key in Settings first.');
                         Navigator.push(context,
-                            MaterialPageRoute(builder: (_) => PresentationScreen(agent: _agent(v), viva: v, store: widget.store, style: _style)));
+                            MaterialPageRoute(builder: (_) => PresentationScreen(agent: _agent(v), viva: v, store: widget.store, style: _style, panel: _panel)));
                       },
               ),
               if (_busy) const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator())),
+              const SizedBox(height: 16),
+              Text('Report or slides', style: text.titleMedium),
+              if (v.documentName.isEmpty)
+                const Text('Upload a PDF so questions come from your real project.')
+              else
+                Card(
+                  child: ExpansionTile(
+                    leading: const Icon(Icons.picture_as_pdf),
+                    title: Text(v.documentName),
+                    subtitle: const Text('What the examiner knows'),
+                    childrenPadding: const EdgeInsets.all(12),
+                    children: [Text(v.document)],
+                  ),
+                ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.upload_file),
+                label: Text(v.documentName.isEmpty ? 'Upload PDF' : 'Upload another PDF'),
+                onPressed: _busy ? null : () => _upload(v),
+              ),
+              const SizedBox(height: 16),
+              Text('Study plan', style: text.titleMedium),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.event),
+                  title: Text(days == null
+                      ? 'Set your viva date'
+                      : days < 0
+                          ? 'Viva date has passed'
+                          : days == 0
+                              ? 'Your viva is today'
+                              : '$days ${days == 1 ? 'day' : 'days'} to your viva'),
+                  subtitle: v.examDate.isEmpty ? null : Text(v.examDate),
+                  trailing: const Icon(Icons.edit_calendar),
+                  onTap: () => _pickDate(v),
+                ),
+              ),
+              for (final (i, task) in v.plan.indexed)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(task),
+                  value: v.done.contains(i),
+                  onChanged: (on) async {
+                    if (on == true) {
+                      v.done.add(i);
+                    } else {
+                      v.done.remove(i);
+                    }
+                    await widget.store.saveViva(v);
+                  },
+                ),
+              if (days != null && days >= 0)
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _run(() async {
+                            v.plan = await _agent(v).studyPlan(v.brief, v.weak, days);
+                            v.done = [];
+                            await widget.store.saveViva(v);
+                          }),
+                  child: Text(v.plan.isEmpty ? 'Make my study plan' : 'Make a new plan'),
+                ),
               const SizedBox(height: 16),
               Text('Weak topics', style: text.titleMedium),
               if (v.weak.isEmpty) const Text('None found yet'),

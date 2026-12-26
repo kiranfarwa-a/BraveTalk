@@ -1,7 +1,10 @@
 class Answer {
-  Answer(this.question, this.text, this.topic, this.score, this.feedback, this.modelAnswer, this.action);
+  Answer(this.question, this.text, this.topic, this.score, this.feedback, this.modelAnswer, this.action, {this.examiner = ''});
   final String question, text, topic, feedback, modelAnswer, action;
   final int score;
+
+  /// Panel member who asked, empty in a normal viva.
+  final String examiner;
 }
 
 class Review {

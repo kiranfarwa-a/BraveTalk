@@ -36,7 +36,8 @@ class HomeScreen extends StatelessWidget {
           child: ListTile(
             leading: CircleAvatar(child: Text('${v.readiness}')),
             title: Text(v.title),
-            subtitle: Text('${v.readiness}% ready · ${v.attempts.length} attempts'),
+            subtitle: Text('${v.readiness}% ready · ${v.attempts.length} attempts'
+                '${(v.daysLeft(DateTime.now()) ?? -1) >= 0 ? ' · ${v.daysLeft(DateTime.now())} days left' : ''}'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => open(VivaScreen(store: store, id: v.id)),
           ),

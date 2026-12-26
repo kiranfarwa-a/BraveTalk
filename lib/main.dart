@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'data/cloud_backup.dart';
 import 'data/firebase_config.dart';
 import 'data/viva_repository.dart';
 import 'logic/store.dart';
@@ -15,7 +16,7 @@ void main() async {
     await Firebase.initializeApp(
         options: const FirebaseOptions(apiKey: firebaseApiKey, appId: firebaseAppId, messagingSenderId: firebaseSenderId, projectId: firebaseProjectId));
   }
-  final store = Store(await SharedPreferences.getInstance(), SqliteVivaRepository(), firebaseReady: firebaseReady);
+  final store = Store(await SharedPreferences.getInstance(), SqliteVivaRepository(), firebaseReady: firebaseReady, cloud: firebaseReady ? FirebaseBackup() : null);
   await store.load();
   runApp(BraveTalkApp(store: store));
 }
