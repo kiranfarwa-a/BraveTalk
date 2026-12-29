@@ -1,0 +1,63 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  security-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm install --prefix security_tests
+      - run: npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-bravetalk "node --test security_tests/rules.test.mjs"
+  unit-and-widget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: sh tool/setup_android.sh
+      - run: flutter pub get
+      - run: flutter test --coverage --reporter expanded
+      - name: Line coverage
+        run: awk -F: '/^LF:/{f+=$2} /^LH:/{h+=$2} END{printf "COVERAGE %d of %d lines = %.1f%%\n", h, f, h*100/f}' coverage/lcov.info
+  device:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: sh tool/setup_android.sh
+      - run: flutter pub get
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_flow_test.dart
+      - name: Save screenshots and timings
+        if: always()
+        run: |
+          mkdir -p out && cp -r screenshots out/ 2>/dev/null || true
+          cp build/integration_response_data.json out/ 2>/dev/null || true
+          cat out/integration_response_data.json || true
+          cd out && git init -q && git checkout -q -b test-results && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Test results" || exit 0
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-results

@@ -100,6 +100,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
         if (widget.store.cloud != null) ...[const Divider(), AccountSection(store: widget.store)],
         const Divider(),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.dataset_outlined),
+          label: const Text('Load demo data'),
+          onPressed: () async {
+            await widget.store.loadDemoData();
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('3 sample vivas added')));
+          },
+        ),
+        const Divider(),
         const ListTile(title: Text('Plans (proposed, not sold yet)'), subtitle: Text('Free: basic practice.\nStudent Pro and University plans: future work.')),
         const Text('Your project text, uploaded PDFs and answers are sent to Google Gemini. A cloud backup is saved in Firebase. AI scores can be wrong.'),
       ]);

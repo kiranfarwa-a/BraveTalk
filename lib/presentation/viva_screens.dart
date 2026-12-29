@@ -126,6 +126,14 @@ class _VivaScreenState extends State<VivaScreen> {
                 tooltip: 'Delete',
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () async {
+                  final yes = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(content: const Text('Delete this viva and its progress?'), actions: [
+                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                      FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+                    ]),
+                  );
+                  if (yes != true || !context.mounted) return;
                   Navigator.pop(context);
                   await widget.store.deleteViva(v.id);
                 },
