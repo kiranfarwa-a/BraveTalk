@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - run: npm install --prefix security_tests
       - run: npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-bravetalk "node --test security_tests/rules.test.mjs"
   unit-and-widget:
