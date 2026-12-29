@@ -113,7 +113,8 @@ void main() {
         fillers: 0,
         answers: [for (var i = 0; i < 20; i++) Answer('Question $i', 'Answer ' * 40, 'Topic', 7, 'Feedback', 'Better answer', 'harder')]);
     results['pdf_20_answers_ms'] = clock.elapsedMilliseconds;
-    binding.reportData = results;
+    // Keep the screenshots already stored in reportData.
+    binding.reportData = {...?binding.reportData, ...results};
 
     // Delete needs a confirmation.
     await tab('My vivas');
