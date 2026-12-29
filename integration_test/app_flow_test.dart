@@ -98,7 +98,7 @@ void main() {
     // Performance.
     clock.reset();
     for (var i = 0; i < 100; i++) {
-      await repository.save(mine..details = 'run $i');
+      await repository.save(mine..document = 'run $i');
     }
     results['sqlite_100_saves_ms'] = clock.elapsedMilliseconds;
     clock.reset();

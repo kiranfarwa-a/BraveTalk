@@ -27,7 +27,8 @@ jobs:
       - run: flutter pub get
       - run: flutter test --coverage --reporter expanded
       - name: Line coverage
-        run: awk -F: '/^LF:/{f+=$2} /^LH:/{h+=$2} END{printf "COVERAGE %d of %d lines = %.1f%%\n", h, f, h*100/f}' coverage/lcov.info
+        run: |
+          awk -F: '/^LF:/{f+=$2} /^LH:/{h+=$2} END{printf "COVERAGE %d of %d lines = %.1f%%\n", h, f, h*100/f}' coverage/lcov.info
   device:
     runs-on: ubuntu-latest
     steps:
