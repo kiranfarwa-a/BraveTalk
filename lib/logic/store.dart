@@ -41,7 +41,10 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> _refresh() async {
-    _vivas = await repository.all();
+    // Sample vivas count as the oldest, so the student's own work is listed first.
+    int sample(Viva v) => v.id.startsWith('demo-') ? 0 : 1;
+    _vivas = await repository.all()
+      ..sort((a, b) => sample(a) != sample(b) ? sample(a) - sample(b) : a.id.compareTo(b.id));
     notifyListeners();
   }
 

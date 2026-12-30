@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:bravetalk/data/ai_gateway.dart';
 import 'package:bravetalk/data/demo_data.dart';
 import 'package:bravetalk/data/viva_repository.dart';
+import 'package:bravetalk/domain/viva.dart';
 import 'package:bravetalk/logic/agent.dart';
 import 'package:bravetalk/logic/store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +78,14 @@ void main() {
       expect(v.done.every((i) => i < v.plan.length), isTrue);
       expect(v.weak, [for (final t in v.topics.entries) if (t.value < 6) t.key]);
     }
+  });
+
+  test('a new viva is listed above the sample data', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = Store(await SharedPreferences.getInstance(), MemoryVivaRepository());
+    await store.saveViva(Viva(id: '1798000000000000', title: 'Mine', details: '', language: 'en-US'));
+    await store.loadDemoData();
+    expect(store.vivas.reversed.first.title, 'Mine');
   });
 
   group('security', () {
