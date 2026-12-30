@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/demo_data.dart';
 import '../logic/store.dart';
 import 'account.dart';
 
@@ -105,7 +106,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           label: const Text('Load demo data'),
           onPressed: () async {
             await widget.store.loadDemoData();
-            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('3 sample vivas added')));
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${demoVivas(DateTime.now()).length} sample vivas added')));
           },
         ),
         const Divider(),
