@@ -48,7 +48,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(NavigationDestination, 'My vivas'));
         await tester.pumpAndSettle();
-        final card = find.text('Library Management System (sample)');
+        final card = find.text('Library Management System');
         await tester.scrollUntilVisible(card, 150, scrollable: find.byType(Scrollable).first);
         await tester.ensureVisible(card);
         await tester.pumpAndSettle();

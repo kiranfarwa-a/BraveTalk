@@ -5,6 +5,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# A newer push cancels the older run, so old results cannot replace new ones.
+concurrency:
+  group: tests
+  cancel-in-progress: true
 jobs:
   security-rules:
     runs-on: ubuntu-latest

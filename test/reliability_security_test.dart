@@ -67,6 +67,18 @@ void main() {
     });
   });
 
+  test('demo data is realistic and consistent', () {
+    final vivas = demoVivas(DateTime(2027, 1, 1));
+    expect(vivas.length, greaterThanOrEqualTo(8));
+    expect({for (final v in vivas) v.id}.length, vivas.length);
+    for (final v in vivas) {
+      expect(v.attempts.every((a) => a >= 0 && a <= 100), isTrue);
+      expect(v.topics.values.every((s) => s >= 0 && s <= 10), isTrue);
+      expect(v.done.every((i) => i < v.plan.length), isTrue);
+      expect(v.weak, [for (final t in v.topics.entries) if (t.value < 6) t.key]);
+    }
+  });
+
   group('security', () {
     test('the Gemini key is sent in a header, never in the address', () async {
       late http.Request sent;
