@@ -86,6 +86,8 @@ class Agent {
     final d = await _think('Role: Examiner. Viva. Examiner style: ${ExaminerStrategy.named(style).behaviour}. Difficulty $difficulty/5.\n'
         'Project: ${jsonEncode(project)}\nAlready asked: ${jsonEncode([for (final a in answers) a.question])}\n'
         'Question: ${jsonEncode(question)}\nStudent answer: ${jsonEncode(text)}\n'
+        'If the student says they are not sure or asks you for the answer, give score 0 to 2, explain the correct answer '
+        'in simple words in model_answer and choose easier.\n'
         'Score the answer honestly. Then decide ONE action: harder (strong answer), easier (weak answer), '
         'follow_up (vague or incomplete), or next_topic (topic is covered). Write the next question to match.\n'
         'Give a short topic name; reuse one of these if it fits: ${jsonEncode(knownTopics)}\n'

@@ -156,7 +156,7 @@ class _ExamScreenState extends State<ExamScreen> {
             Card(
               child: ListTile(
                 title: Text('Last answer: ${last.score}/10 · next move: ${last.action}'),
-                subtitle: Text(last.feedback),
+                subtitle: Text('${last.feedback}\n\nBetter answer: ${last.modelAnswer}'),
               ),
             ),
         ]),

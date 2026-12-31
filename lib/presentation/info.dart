@@ -11,7 +11,7 @@ class ProgressScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final practised = store.vivas.where((v) => v.attempts.isNotEmpty).toList();
+    final practised = store.vivas.reversed.where((v) => v.attempts.isNotEmpty).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text('My progress', style: text.headlineSmall),
       if (practised.isEmpty) const Card(child: ListTile(title: Text('No attempts yet'))),
